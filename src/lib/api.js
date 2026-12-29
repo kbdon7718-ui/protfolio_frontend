@@ -5,8 +5,14 @@ const normalizeBaseUrl = (value) => {
 
 const API_BASE_URL = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL)
 
+export function resolveApiUrl(path) {
+  const p = String(path || '')
+  if (!p) return API_BASE_URL || ''
+  return API_BASE_URL ? `${API_BASE_URL}${p}` : p
+}
+
 export async function apiFetch(path, options = {}) {
-  const url = API_BASE_URL ? `${API_BASE_URL}${path}` : path
+  const url = resolveApiUrl(path)
 
   const response = await fetch(url, {
     headers: {

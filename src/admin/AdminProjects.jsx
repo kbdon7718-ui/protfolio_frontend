@@ -4,15 +4,18 @@ import Reveal from '../components/Reveal.jsx'
 import Button from '../components/Button.jsx'
 import Badge from '../components/Badge.jsx'
 import { useAdminCode } from '../lib/adminAuth.js'
+import { resolveApiUrl } from '../lib/api.js'
 import { adminFetch } from '../services/adminApi.js'
 
 const emptyProject = {
   title: '',
+  tagline: '',
   description: '',
   tech_stack: '',
   live_url: '',
   github_url: '',
   image_url: '',
+  logo_url: '',
 }
 
 function TechBadges({ tech }) {
@@ -34,7 +37,8 @@ export default function AdminProjects() {
   const [error, setError] = useState('')
 
   const [form, setForm] = useState(emptyProject)
-  const [file, setFile] = useState(null)
+  const [imageFile, setImageFile] = useState(null)
+  const [logoFile, setLogoFile] = useState(null)
   const [saving, setSaving] = useState(false)
   const [editingId, setEditingId] = useState(null)
 
@@ -64,12 +68,12 @@ export default function AdminProjects() {
   }, [adminCode])
 
   async function uploadImageIfNeeded() {
-    if (!file) return form.image_url || ''
+    if (!imageFile) return form.image_url || ''
 
     const body = new FormData()
-    body.append('file', file)
+    body.append('file', imageFile)
 
-    const data = await fetch('/api/uploads/project-image', {
+    const data = await fetch(resolveApiUrl('/api/uploads/project-image'), {
       method: 'POST',
       headers: {
         'x-admin-code': adminCode,
@@ -92,6 +96,35 @@ export default function AdminProjects() {
     return data?.imageUrl || ''
   }
 
+  async function uploadLogoIfNeeded() {
+    if (!logoFile) return form.logo_url || ''
+
+    const body = new FormData()
+    body.append('file', logoFile)
+
+    const data = await fetch(resolveApiUrl('/api/uploads/project-logo'), {
+      method: 'POST',
+      headers: {
+        'x-admin-code': adminCode,
+      },
+      body,
+    }).then(async (r) => {
+      if (!r.ok) {
+        let msg = 'Upload failed'
+        try {
+          const j = await r.json()
+          msg = j?.error || msg
+        } catch {
+          // ignore
+        }
+        throw new Error(msg)
+      }
+      return r.json()
+    })
+
+    return data?.logoUrl || ''
+  }
+
   async function onSave(e) {
     e.preventDefault()
     setSaving(true)
@@ -99,14 +132,17 @@ export default function AdminProjects() {
 
     try {
       const imageUrl = await uploadImageIfNeeded()
+      const logoUrl = await uploadLogoIfNeeded()
 
       const payload = {
         title: form.title,
+        tagline: form.tagline,
         description: form.description,
         tech_stack: techArray,
         live_url: form.live_url,
         github_url: form.github_url,
         image_url: imageUrl,
+        logo_url: logoUrl,
       }
 
       if (editingId) {
@@ -122,7 +158,8 @@ export default function AdminProjects() {
       }
 
       setForm(emptyProject)
-      setFile(null)
+      setImageFile(null)
+      setLogoFile(null)
       setEditingId(null)
       await load()
     } catch (err) {
@@ -151,6 +188,7 @@ export default function AdminProjects() {
     setEditingId(p.id)
     setForm({
       title: p.title || p.name || '',
+      tagline: p.tagline || '',
       description: p.description || '',
       tech_stack: Array.isArray(p.tech_stack)
         ? p.tech_stack.join(', ')
@@ -160,8 +198,10 @@ export default function AdminProjects() {
       live_url: p.live_url || p.liveUrl || '',
       github_url: p.github_url || p.githubUrl || '',
       image_url: p.image_url || p.imageUrl || '',
+      logo_url: p.logo_url || p.logoUrl || p.logo || '',
     })
-    setFile(null)
+    setImageFile(null)
+    setLogoFile(null)
   }
 
   return (
@@ -180,7 +220,8 @@ export default function AdminProjects() {
           onClick={() => {
             setEditingId(null)
             setForm(emptyProject)
-            setFile(null)
+            setImageFile(null)
+            setLogoFile(null)
           }}
         >
           <Plus className="h-4 w-4" /> New
@@ -197,6 +238,16 @@ export default function AdminProjects() {
               className="mt-2 w-full rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/70 dark:bg-slate-950/40 px-4 py-3 text-sm outline-none focus:border-cyan-400/40"
               placeholder="Project title"
               required
+            />
+          </label>
+
+          <label className="block">
+            <div className="text-xs text-slate-600/80 dark:text-slate-300/80">Tagline</div>
+            <input
+              value={form.tagline}
+              onChange={(e) => setForm((f) => ({ ...f, tagline: e.target.value }))}
+              className="mt-2 w-full rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/70 dark:bg-slate-950/40 px-4 py-3 text-sm outline-none focus:border-cyan-400/40"
+              placeholder="Short one-liner (optional)"
             />
           </label>
 
@@ -269,12 +320,40 @@ export default function AdminProjects() {
               <input
                 type="file"
                 accept="image/*"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                onChange={(e) => setImageFile(e.target.files?.[0] || null)}
                 className="block w-full text-sm"
               />
               <div className="inline-flex items-center gap-2 text-xs text-slate-600/80 dark:text-slate-300/80">
                 <Upload className="h-4 w-4" />
-                {file ? file.name : 'Optional'}
+                {imageFile ? imageFile.name : 'Optional'}
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <div className="text-xs text-slate-600/80 dark:text-slate-300/80">Logo URL (optional)</div>
+            <input
+              value={form.logo_url}
+              onChange={(e) => setForm((f) => ({ ...f, logo_url: e.target.value }))}
+              className="mt-2 w-full rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/70 dark:bg-slate-950/40 px-4 py-3 text-sm outline-none focus:border-cyan-400/40"
+              placeholder="https://…"
+            />
+          </label>
+
+          <label className="block">
+            <div className="text-xs text-slate-600/80 dark:text-slate-300/80">Upload logo</div>
+            <div className="mt-2 flex items-center gap-3">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+                className="block w-full text-sm"
+              />
+              <div className="inline-flex items-center gap-2 text-xs text-slate-600/80 dark:text-slate-300/80">
+                <Upload className="h-4 w-4" />
+                {logoFile ? logoFile.name : 'Optional'}
               </div>
             </div>
           </label>
@@ -297,7 +376,8 @@ export default function AdminProjects() {
               onClick={() => {
                 setEditingId(null)
                 setForm(emptyProject)
-                setFile(null)
+                setImageFile(null)
+                setLogoFile(null)
               }}
             >
               Cancel

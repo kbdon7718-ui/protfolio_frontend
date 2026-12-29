@@ -1,4 +1,4 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -19,7 +19,7 @@ body {
   @apply bg-cyan-500/30;
 }
 
-/* Soft “agency” grid + glow backdrop */
+/* Soft â€œagencyâ€ grid + glow backdrop */
 .bg-agency {
   background:
     radial-gradient(1200px 700px at 10% 10%, rgba(56, 189, 248, 0.18), transparent 55%),
@@ -62,3 +62,110 @@ body {
 .p-muted {
   @apply text-slate-600/90 dark:text-slate-300/90;
 }
+
+/* OS / control-center background layers */
+.os-mesh {
+  opacity: 0.9;
+  transform: translate3d(calc(var(--mx, 0) * 18px), calc(var(--my, 0) * 18px), 0);
+  transition: transform 180ms ease-out;
+  background:
+    radial-gradient(700px 380px at 15% 20%, rgba(56, 189, 248, 0.16), transparent 60%),
+    radial-gradient(640px 360px at 85% 22%, rgba(168, 85, 247, 0.14), transparent 62%),
+    radial-gradient(720px 480px at 55% 85%, rgba(34, 211, 238, 0.12), transparent 60%);
+}
+
+.os-grid {
+  opacity: 0.55;
+  transform: translate3d(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 10px), 0);
+  transition: transform 220ms ease-out;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(circle at 50% 40%, black 0%, transparent 72%);
+}
+
+.os-floaters::before,
+.os-floaters::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(240px 180px at 20% 55%, rgba(56, 189, 248, 0.16), transparent 70%),
+    radial-gradient(260px 190px at 78% 58%, rgba(168, 85, 247, 0.12), transparent 72%);
+  filter: blur(22px);
+  opacity: 0.7;
+  animation: os-drift 10s ease-in-out infinite;
+  transform: translate3d(calc(var(--mx, 0) * 8px), calc(var(--my, 0) * 8px), 0);
+}
+
+.os-floaters::after {
+  opacity: 0.55;
+  animation-duration: 14s;
+  animation-direction: reverse;
+}
+
+@keyframes os-drift {
+  0% {
+    transform: translate3d(calc(var(--mx, 0) * 8px), calc(var(--my, 0) * 8px), 0) translateY(0);
+  }
+  50% {
+    transform: translate3d(calc(var(--mx, 0) * 8px), calc(var(--my, 0) * 8px), 0) translateY(-10px);
+  }
+  100% {
+    transform: translate3d(calc(var(--mx, 0) * 8px), calc(var(--my, 0) * 8px), 0) translateY(0);
+  }
+}
+
+/* Portfolio site components */
+.btn-solid {
+  @apply inline-flex items-center gap-2 rounded-md border-2 border-black bg-black px-5 py-2.5 font-semibold text-white transition;
+  box-shadow: 4px 4px 0 var(--accent);
+}
+.btn-solid:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--accent); }
+.btn-outline {
+  @apply inline-flex items-center gap-2 rounded-md border-2 border-black bg-transparent px-5 py-2.5 font-semibold text-black transition hover:bg-black hover:text-white;
+}
+.highlight {
+  background: linear-gradient(transparent 62%, var(--accent) 62%, var(--accent) 92%, transparent 92%);
+}
+.tag {
+  @apply rounded border border-black px-2.5 py-1 font-mono text-xs;
+}
+.link-arrow {
+  @apply inline-flex items-center gap-2 underline decoration-2 underline-offset-4 decoration-[var(--accent)] hover:decoration-black;
+}
+.field-label { @apply mb-2 block font-mono text-xs uppercase tracking-wider text-neutral-600; }
+.field {
+  @apply w-full rounded-md border-2 border-black bg-white px-4 py-3 text-[15px] outline-none;
+}
+.field:focus { box-shadow: 4px 4px 0 var(--accent); }
+
+
+.marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+.project-row { transition: background-color 0.2s ease; }
+.project-row:hover { background-color: var(--accent-soft); }
+.project-row:hover .row-num { color: var(--accent); }
+.chip {
+  @apply rounded-md border-2 border-black bg-white px-3 py-1.5 text-sm font-medium transition;
+}
+.chip:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 #000; }
+.nav-link { @apply relative py-1 text-sm font-medium text-neutral-600 transition hover:text-black; }
+.nav-link[data-active='true'] { @apply text-black; }
+.nav-link[data-active='true']::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 3px; background: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* Accent themes. Preview with ?theme=blue|green|violet|red|teal */
+:root { --accent: #ff7a1a; --accent-soft: #fff4ea; }
+[data-theme='blue']   { --accent: #3b82f6; --accent-soft: #eff6ff; }
+[data-theme='green']  { --accent: #22c55e; --accent-soft: #f0fdf4; }
+[data-theme='violet'] { --accent: #8b5cf6; --accent-soft: #f5f3ff; }
+[data-theme='red']    { --accent: #ef4444; --accent-soft: #fef2f2; }
+[data-theme='teal']   { --accent: #14b8a6; --accent-soft: #f0fdfa; }

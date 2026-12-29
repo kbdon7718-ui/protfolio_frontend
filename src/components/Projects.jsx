@@ -8,9 +8,38 @@ import Button from './Button.jsx'
 import { apiFetch } from '../lib/api.js'
 import { projectsFallback } from '../data/projectsFallback.js'
 
+function normalizeProject(raw) {
+  const p = raw || {}
+  return {
+    id: p.id,
+    name: p.name || p.title || '',
+    tagline: p.tagline || '',
+    description: p.description || '',
+    tech: Array.isArray(p.tech)
+      ? p.tech
+      : Array.isArray(p.tech_stack)
+        ? p.tech_stack
+        : [],
+    liveUrl: p.liveUrl || p.live_url || '',
+    githubUrl: p.githubUrl || p.github_url || '',
+    imageUrl: p.imageUrl || p.image_url || '',
+    logo: p.logo || p.logo_url || '',
+  }
+}
+
 function ProjectCard({ project }) {
   return (
     <div className="glass group relative overflow-hidden rounded-3xl">
+      {project.imageUrl ? (
+        <div className="absolute inset-0 opacity-[0.08]">
+          <img
+            src={project.imageUrl}
+            alt=""
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+        </div>
+      ) : null}
       <div className="absolute inset-0 opacity-0 transition group-hover:opacity-100">
         <div className="absolute -inset-24 bg-gradient-to-r from-sky-500/15 via-cyan-400/10 to-violet-500/15 blur-2xl" />
       </div>
@@ -21,9 +50,11 @@ function ProjectCard({ project }) {
             <div className="text-lg font-semibold tracking-tight">
               {project.name}
             </div>
-            <div className="mt-1 text-sm text-slate-300/80">
-              {project.tagline}
-            </div>
+            {project.tagline ? (
+              <div className="mt-1 text-sm text-slate-300/80">
+                {project.tagline}
+              </div>
+            ) : null}
           </div>
 
           <div className="h-12 w-12 rounded-2xl border border-white/10 bg-gradient-to-br from-sky-500/20 via-cyan-400/15 to-violet-500/20">
@@ -93,8 +124,8 @@ export default function Projects() {
   }, [])
 
   const items = useMemo(() => {
-    if (loading && projects.length === 0) return projectsFallback
-    return projects
+    const raw = loading && projects.length === 0 ? projectsFallback : projects
+    return (Array.isArray(raw) ? raw : []).map(normalizeProject)
   }, [loading, projects])
 
   return (
